@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sharda Vidya Mandir Result System</title>
+<style>
+body { font-family: Arial; background:#f4f4f4; padding:20px; }
+.container { max-width:1000px; margin:auto; background:#fff; padding:20px; border-radius:10px; }
+input, select { width:100%; padding:8px; margin:5px 0; }
+button { padding:10px; margin-top:10px; cursor:pointer; }
+.result { background:#e8f5e9; padding:15px; margin-top:20px; }
+.hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Sharda Vidya Mandir - Result Portal</h2>
+
+<h3>Select Class</h3>
+<select id="classSelect" onchange="loadSubjects()">
+<option value="nur">Nur</option>
+<option value="kg">KG</option>
+<option value="prep">Prep</option>
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+<option value="7">7</option>
+<option value="8">8</option>
+</select>
+
+<h3>Check Result</h3>
+<input type="text" id="searchRoll" placeholder="Enter Roll Number">
+<button onclick="searchResult()">Search</button>
+<div id="result"></div>
+
+<hr>
+
+<h3>Admin Panel</h3>
+<input type="password" id="adminPass" placeholder="Enter Admin Password">
+<button onclick="showAdmin()">Login</button>
+
+<div id="adminPanel" class="hidden">
+<h4>Add / Edit Student</h4>
+<input type="text" id="name" placeholder="Student Name">
+<input type="text" id="father" placeholder="Father Name">
+<input type="text" id="mother" placeholder="Mother Name">
+<input type="text" id="roll" placeholder="Roll Number">
+<input type="number" id="totalMarks" placeholder="Total Marks Per Subject">
+
+<h4>Enter Marks</h4>
+<div id="subjects"></div>
+
+<button onclick="saveData()">Save / Update</button>
+
+<hr>
+
+<h4>Edit Existing Student</h4>
+<input type="text" id="editRoll" placeholder="Enter Roll Number to Edit">
+<button onclick="loadStudentForEdit()">Load Data</button>
+</div>
+</div>
+
+<script>
+let db = JSON.parse(localStorage.getItem('students') || '{}');
+
+function showAdmin(){
+ let pass = document.getElementById('adminPass').value;
+ if(pass === 'admin123'){
+ document.getElementById('adminPanel').classList.remove('hidden');
+ loadSubjects();
+ } else {
+ alert('Wrong Password');
+ }
+}
+
+function loadSubjects(){
+ let cls = document.getElementById('classSelect').value;
+ let container = document.getElementById('subjects');
+ container.innerHTML = '';
+
+ let subjects = [];
+
+ if(cls === 'nur' || cls === 'kg' || cls === 'prep'){
+ subjects = ['English Written','English Oral','Hindi Written','Hindi Oral','Maths Written','Maths Oral'];
+ }
+ else if(['1','2','3','4','5'].includes(cls)){
+ subjects = ['English','Hindi','Maths','EVS','GK','Reasoning','Computer'];
+ }
+ else if(['6','7','8'].includes(cls)){
+ subjects = ['English','Hindi','Maths','SST','Science','Sanskrit','GK','Computer','Reasoning'];
+ }
+
+ subjects.forEach(sub => {
+ container.innerHTML += `<input type='number' placeholder='${sub}' id='${sub}'>`;
+ });
+}
+
+function saveData(){
+ let roll = document.getElementById('roll').value;
+ let cls = document.getElementById('classSelect').value;
+ let totalMarks = document.getElementById('totalMarks').value;
+
+ let inputs = document.querySelectorAll('#subjects input');
+ let marks = {};
+ let total = 0;
+
+ inputs.forEach(input => {
+ marks[input.placeholder] = Number(input.value);
+ total += Number(input.value);
+ });
+
+ db[roll] = {
+ name: document.getElementById('name').value,
+ father: document.getElementById('father').value,
+ mother: document.getElementById('mother').value,
+ class: cls,
+ marks: marks,
+ total: total,
+ totalMarks: totalMarks
+ };
+
+ localStorage.setItem('students', JSON.stringify(db));
+ alert('Saved / Updated Successfully');
+}
+
+function loadStudentForEdit(){
+ let roll = document.getElementById('editRoll').value;
+ let student = db[roll];
+
+ if(student){
+ document.getElementById('name').value = student.name;
+ document.getElementById('father').value = student.father;
+ document.getElementById('mother').value = student.mother;
+ document.getElementById('roll').value = roll;
+ document.getElementById('totalMarks').value = student.totalMarks;
+ document.getElementById('classSelect').value = student.class;
+
+ loadSubjects();
+
+ setTimeout(()=>{
+ for(let sub in student.marks){
+ if(document.getElementById(sub)){
+ document.getElementById(sub).value = student.marks[sub];
+ }
+ }
+ },200);
+
+ } else {
+ alert('Student Not Found');
+ }
+}
+
+function searchResult(){
+ let roll = document.getElementById('searchRoll').value;
+ let student = db[roll];
+
+ if(student){
+ let marksHTML = '';
+ for(let sub in student.marks){
+ marksHTML += `<p>${sub}: ${student.marks[sub]}</p>`;
+ }
+
+ document.getElementById('result').innerHTML = `
+ <div class='result' id='printArea'>
+ <h3>${student.name}</h3>
+ <p>Father: ${student.father}</p>
+ <p>Mother: ${student.mother}</p>
+ <p>Class: ${student.class}</p>
+ ${marksHTML}
+ <h4>Total: ${student.total} / ${student.totalMarks}</h4>
+ <button onclick='printResult()'>Print</button>
+ </div>`;
+ } else {
+ document.getElementById('result').innerHTML = 'No Record Found';
+ }
+}
+
+function printResult(){
+ let content = document.getElementById('printArea').innerHTML;
+ let win = window.open();
+ win.document.write(content);
+ win.print();
+ win.close();
+}
+</script>
+</body>
+</html>
